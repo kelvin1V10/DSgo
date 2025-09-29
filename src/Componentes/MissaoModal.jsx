@@ -1,0 +1,91 @@
+import { useState } from "react";
+import sucesso from "../assets/win.png";
+import erro from "../assets/raios.png";
+
+export function MissaoModal({ missao, onClose, onConcluir }) {
+  const [resposta, setResposta] = useState("");
+  const [resultado, setResultado] = useState(null);
+  const [status, setStatus] = useState(null);
+
+  const verificarResposta = () => {
+    if (!resposta.trim()) {
+      alert("Por favor, digite uma resposta antes de enviar!");
+      return;
+    }
+
+    const acertou =
+      resposta.trim().toLowerCase() === missao.respostaCorreta.trim().toLowerCase();
+
+    if (acertou) {
+      setResultado("Resposta correta! Parabéns!");
+      setStatus("sucesso");
+
+      // ✅ Adiciona figurinha ao inventário
+      const inventarioAtual = JSON.parse(localStorage.getItem("inventario")) || [];
+      const jaExiste = inventarioAtual.some((f) => f.id === missao.id);
+      if (!jaExiste) {
+        inventarioAtual.push({
+          id: missao.id,
+          nome: missao.titulo,
+          imagem: missao.imagem, // precisa existir no dadosMissao.js
+        });
+        localStorage.setItem("inventario", JSON.stringify(inventarioAtual));
+      }
+
+      // ✅ Chama onConcluir após 1s (tempo para mostrar feedback)
+      setTimeout(() => {
+        onConcluir(missao.id);
+        setResposta("");
+        setResultado(null);
+        setStatus(null);
+        onClose();
+      }, 1000);
+    } else {
+      setResultado("Resposta incorreta. Tente novamente!");
+      setStatus("erro");
+    }
+  };
+
+  return (
+    <dialog open className="modal">
+      <h2 className="titulo" id="titulo-missao">
+        {missao.titulo}
+      </h2>
+      <p id="descricao-missao">{missao.descricao}</p>
+
+      <label htmlFor="resposta" className="sr-only">
+        Digite sua resposta
+      </label>
+      <input
+        className="caixaTexto"
+        id="resposta"
+        type="text"
+        placeholder="Digite sua resposta..."
+        value={resposta}
+        onChange={(e) => setResposta(e.target.value)}
+        required
+      />
+
+      <div className="modal-botoes">
+        <button onClick={verificarResposta}>Enviar</button>
+        <button onClick={onClose}>Fechar</button>
+      </div>
+
+      {resultado && (
+        <div className="resultado">
+          <p>{resultado}</p>
+          {status === "sucesso" && (
+            <img
+              src={sucesso}
+              alt="Missão concluída com sucesso"
+              width="100"
+            />
+          )}
+          {status === "erro" && (
+            <img src={erro} alt="Erro na resposta da missão" width="100" />
+          )}
+        </div>
+      )}
+    </dialog>
+  );
+}
